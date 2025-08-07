@@ -1,0 +1,1 @@
+export const ADMIN_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImFkbWluMTIzIiwiaXNBZG1pbiI6dHJ1ZSwiaWF0IjoxNzUzNTIyNjUxLCJleHAiOjE3NTYxMTQ2NTF9.ZfSo0rm5nEFljeJkpSDQUZ07nbhNSfZGQKiE97npUEk";  // 🔐 Temporary hardcoded
