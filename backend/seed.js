@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import connectDB from './config/db.js';
+=======
+import connectDB from './config/connectDB.js';
+>>>>>>> 4074dcf (Initial commit)
 import dotenv from 'dotenv';
 dotenv.config();
 

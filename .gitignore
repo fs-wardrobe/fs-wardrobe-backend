@@ -23,5 +23,9 @@ yarn-debug.log*
 yarn-error.log*
 
 /backend/node_modules
+<<<<<<< HEAD
 /backend/.env
 /backend/config/serviceAccountKey.json
+=======
+/backend/.env
+>>>>>>> 4074dcf (Initial commit)
