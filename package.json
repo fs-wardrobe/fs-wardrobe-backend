@@ -9,6 +9,7 @@
     "react-start": "react-scripts start"
   },
   "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
     "concurrently": "^8.2.2"
   },
   "dependencies": {
