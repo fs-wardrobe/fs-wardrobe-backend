@@ -20,6 +20,8 @@ import wishlistRoutes from "./routes/wishlistRoutes.js";
 import homeRoutes from "./routes/homeRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import couponRoutes from "./routes/couponRoutes.js";
+import reviewRoutes from "./routes/reviewRoutes.js";
 
 // ✅ Fix for __dirname in ES Modules
 const __filename = fileURLToPath(import.meta.url);
@@ -61,6 +63,8 @@ app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/home", homeRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/coupons", couponRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 // ✅ Rate Limiter for Checkout route
 const orderLimiter = rateLimit({
@@ -90,3 +94,12 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
+
+// ✅ Serve frontend static files (AFTER all routes)
+if (process.env.NODE_ENV === "production") {
+  app.use(express.static(path.join(__dirname, "../build")));
+
+  app.get("*", (req, res) => {
+    res.sendFile(path.resolve(__dirname, "../build", "index.html"));
+  });
+}

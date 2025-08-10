@@ -1,7 +1,7 @@
-// src/pages/Profile.jsx
 import React, { useContext, useState, useEffect } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 
 function Profile() {
   const { user, setUser } = useContext(AuthContext);
@@ -131,6 +131,32 @@ function Profile() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 text-gray-900 transition-colors duration-500 p-6">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl p-10 border border-gray-200 relative">
+        <style>
+          {`
+            .ticker-container {
+              width: 100%;
+              overflow: hidden;
+              white-space: nowrap;
+              position: relative;
+            }
+            .ticker-text {
+              display: inline-block;
+              padding-left: 100%;
+              animation: ticker 15s linear infinite;
+            }
+            @keyframes ticker {
+              0% {
+                transform: translateX(0);
+              }
+              100% {
+                transform: translateX(-100%);
+              }
+            }
+            .ticker-container:hover .ticker-text {
+              animation-play-state: paused;
+            }
+          `}
+        </style>
 
         {/* ✅ PROFILE HEADER */}
         <div className="text-center">
@@ -174,6 +200,18 @@ function Profile() {
           </p>
           <p><span className="font-semibold">⭐ Loyalty Status:</span> Premium Member</p>
         </div>
+
+        {/* ✅ NOTE ABOVE EXCLUSIVE OFFERS */}
+        <motion.div
+          className="ticker-container bg-red-100 text-red-700 p-2 rounded-lg mb-2 shadow-sm font-semibold"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+        >
+          <div className="ticker-text">
+            Note: These exclusive offers are time-limited and may not be available at all times. Grab them while you can to enjoy the best deals!
+          </div>
+        </motion.div>
 
         {/* 🎉 ✅ OFFERS */}
         <div className="bg-yellow-50 p-4 rounded-xl mb-6 shadow-sm border border-yellow-200">
@@ -250,7 +288,14 @@ function Profile() {
                   className="p-4 bg-gray-50 rounded-lg shadow-sm flex justify-between items-center hover:shadow-md transition border border-gray-200"
                 >
                   <div className="flex items-center gap-3">
-                    <img src={item.image} alt={item.title} className="w-16 h-16 object-cover rounded" />
+                    <img
+                      src={item.images?.[0] || item.image || "https://via.placeholder.com/64?text=No+Image"}
+                      alt={item.title}
+                      className="w-16 h-16 object-cover rounded"
+                      onError={(e) => {
+                        e.target.src = "https://via.placeholder.com/64?text=No+Image";
+                      }}
+                    />
                     <div>
                       <p className="font-semibold">{item.title}</p>
                       <p className="text-sm text-gray-500">₹{item.price}</p>

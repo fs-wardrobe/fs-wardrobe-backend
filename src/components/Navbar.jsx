@@ -25,12 +25,12 @@ function Navbar() {
   const hideCartBadgePaths = ["/cart", "/checkout", "/confirmation"];
 
   const dummySuggestions = [
-    "Blue Shirt","Formal Shirt","Casual Shirt","Cotton Shirt","Party Wear Shirt",
-    "Slim Fit Shirt","Linen Shirt","Office Shirt","Hoodie","Oversized Hoodie",
-    "Graphic Hoodie","Pullover Hoodie","Zipper Hoodie","T-Shirt","Graphic T-Shirt",
-    "Plain T-Shirt","Oversized T-Shirt","V-Neck T-Shirt","Polo T-Shirt","Denim Jacket",
-    "Leather Jacket","Bomber Jacket","Windbreaker Jacket","Sweatshirt","Tracksuit",
-    "Kurta","Sherwani","Ethnic Wear",
+    "Blue Shirt", "Formal Shirt", "Casual Shirt", "Cotton Shirt", "Party Wear Shirt",
+    "Slim Fit Shirt", "Linen Shirt", "Office Shirt", "Hoodie", "Oversized Hoodie",
+    "Graphic Hoodie", "Pullover Hoodie", "Zipper Hoodie", "T-Shirt", "Graphic T-Shirt",
+    "Plain T-Shirt", "Oversized T-Shirt", "V-Neck T-Shirt", "Polo T-Shirt", "Denim Jacket",
+    "Leather Jacket", "Bomber Jacket", "Windbreaker Jacket", "Sweatshirt", "Tracksuit",
+    "Kurta", "Sherwani", "Ethnic Wear",
   ];
 
   const handleLogout = () => {
@@ -81,6 +81,17 @@ function Navbar() {
     setActiveSuggestionIndex(-1);
   };
 
+  const goToProductPage = (item) => {
+    if (item._id) {
+      navigate(`/product/${item._id}`);
+    } else {
+      navigate(`/products?search=${item}`);
+    }
+    setSearchTerm("");
+    setBackendSuggestions([]);
+    setDummyFiltered([]);
+  };
+
   const handleKeyDown = (e) => {
     const allSuggestions = [...backendSuggestions, ...dummyFiltered];
     if (e.key === "ArrowDown") {
@@ -90,27 +101,12 @@ function Navbar() {
     } else if (e.key === "ArrowUp") {
       setActiveSuggestionIndex((prev) => (prev > 0 ? prev - 1 : prev));
     } else if (e.key === "Enter" && activeSuggestionIndex >= 0) {
-      const selectedItem = allSuggestions[activeSuggestionIndex];
-      if (selectedItem._id) {
-        navigate(`/products/${selectedItem._id}`);
-      } else {
-        navigate(`/products?search=${selectedItem}`);
-      }
-      setSearchTerm("");
-      setBackendSuggestions([]);
-      setDummyFiltered([]);
+      goToProductPage(allSuggestions[activeSuggestionIndex]);
     }
   };
 
   const handleSuggestionClick = (item) => {
-    if (item._id) {
-      navigate(`/products/${item._id}`);
-    } else {
-      navigate(`/products?search=${item}`);
-    }
-    setSearchTerm("");
-    setBackendSuggestions([]);
-    setDummyFiltered([]);
+    goToProductPage(item);
   };
 
   return (
@@ -123,6 +119,7 @@ function Navbar() {
           </span>
         </Link>
 
+        {/* ✅ Desktop Search Box */}
         <div className="hidden md:flex flex-1 justify-center px-4 relative">
           <input
             ref={searchRef}
@@ -139,11 +136,10 @@ function Navbar() {
                 <li
                   key={item._id}
                   onClick={() => handleSuggestionClick(item)}
-                  className={`px-4 py-2 cursor-pointer flex items-center gap-2 transition ${
-                    index === activeSuggestionIndex
-                      ? "bg-[#c19a6b] text-white"
-                      : "hover:bg-gray-100"
-                  }`}
+                  className={`px-4 py-2 cursor-pointer flex items-center gap-2 transition ${index === activeSuggestionIndex
+                    ? "bg-[#c19a6b] text-white"
+                    : "hover:bg-gray-100"
+                    }`}
                 >
                   🛍 <span className="font-medium">{item.title}</span>
                 </li>
@@ -157,11 +153,10 @@ function Navbar() {
                 <li
                   key={`dummy-${index}`}
                   onClick={() => handleSuggestionClick(item)}
-                  className={`px-4 py-2 cursor-pointer transition ${
-                    index + backendSuggestions.length === activeSuggestionIndex
-                      ? "bg-[#c19a6b] text-white"
-                      : "hover:bg-gray-100"
-                  }`}
+                  className={`px-4 py-2 cursor-pointer transition ${index + backendSuggestions.length === activeSuggestionIndex
+                    ? "bg-[#c19a6b] text-white"
+                    : "hover:bg-gray-100"
+                    }`}
                 >
                   🔎 {item}
                 </li>
@@ -170,6 +165,7 @@ function Navbar() {
           )}
         </div>
 
+        {/* ✅ Menu Links */}
         <div className="hidden md:flex items-center space-x-6">
           {["Home", "Products", "Cart", "Checkout", "Orders"].map((link, index) => (
             <Link
@@ -235,7 +231,7 @@ function Navbar() {
           )}
         </div>
 
-        {/* ✅ Mobile Hamburger + Badge */}
+        {/* ✅ Mobile Hamburger */}
         <div className="md:hidden relative">
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -254,7 +250,7 @@ function Navbar() {
       {/* ✅ Mobile Menu */}
       {isMobileMenuOpen && (
         <div className="md:hidden bg-white border-t border-gray-200 shadow-lg">
-          <div className="p-3 border-b border-gray-200">
+          <div className="p-3 border-b border-gray-200 relative">
             <input
               type="text"
               placeholder="Search products..."
@@ -263,6 +259,46 @@ function Navbar() {
               onKeyDown={handleKeyDown}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#c19a6b] transition"
             />
+            {/* ✅ Mobile Suggestions */}
+            {(backendSuggestions.length > 0 || dummyFiltered.length > 0) && (
+              <ul className="absolute left-0 right-0 mt-1 bg-white shadow-xl rounded-lg border z-50 max-h-72 overflow-y-auto animate-fadeIn">
+                {backendSuggestions.map((item, index) => (
+                  <li
+                    key={item._id}
+                    onClick={() => {
+                      handleSuggestionClick(item);
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className={`px-4 py-2 cursor-pointer flex items-center gap-2 transition ${index === activeSuggestionIndex
+                      ? "bg-[#c19a6b] text-white"
+                      : "hover:bg-gray-100"
+                      }`}
+                  >
+                    🛍 <span className="font-medium">{item.title}</span>
+                  </li>
+                ))}
+                {dummyFiltered.length > 0 && (
+                  <li className="px-4 py-2 bg-gray-100 text-gray-600 text-xs uppercase tracking-wide">
+                    Other Suggestions
+                  </li>
+                )}
+                {dummyFiltered.map((item, index) => (
+                  <li
+                    key={`dummy-${index}`}
+                    onClick={() => {
+                      handleSuggestionClick(item);
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className={`px-4 py-2 cursor-pointer transition ${index + backendSuggestions.length === activeSuggestionIndex
+                      ? "bg-[#c19a6b] text-white"
+                      : "hover:bg-gray-100"
+                      }`}
+                  >
+                    🔎 {item}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="flex flex-col space-y-3 p-4">

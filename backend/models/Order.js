@@ -1,4 +1,3 @@
-// backend/models/Order.js
 import mongoose from "mongoose";
 
 const orderSchema = new mongoose.Schema(
@@ -22,10 +21,7 @@ const orderSchema = new mongoose.Schema(
       },
     ],
     totalAmount: { type: Number, required: true },
-
-    // ✅ NEW FIELD: Contact Number
     contactNumber: { type: String, required: true },
-
     address: { type: String, required: true },
     paymentMethod: { type: String, default: "COD" },
     status: { type: String, default: "Pending" },
