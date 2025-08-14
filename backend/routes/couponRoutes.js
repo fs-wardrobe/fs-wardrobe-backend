@@ -50,4 +50,18 @@ router.post("/validate", async (req, res) => {
   }
 });
 
+// Delete a coupon
+router.delete("/:id", verifyAdmin, async (req, res) => {
+  try {
+    const coupon = await Coupon.findByIdAndDelete(req.params.id);
+    if (!coupon) {
+      return res.status(404).json({ message: "Coupon not found" });
+    }
+    res.json({ message: "Coupon deleted successfully" });
+  } catch (err) {
+    console.error("❌ Error deleting coupon:", err);
+    res.status(500).json({ message: "Error deleting coupon" });
+  }
+});
+
 export default router;

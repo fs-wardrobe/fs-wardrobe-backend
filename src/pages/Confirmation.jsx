@@ -19,7 +19,7 @@ function Confirmation() {
     window.scrollTo(0, 0);
   }, []);
 
-  // ✅ Total Calculation
+  // Total Calculation
   const { totalOriginal, totalDiscount, totalFinal } = cartItems.reduce(
     (acc, item) => {
       const qty = item.quantity || 1;
@@ -35,7 +35,7 @@ function Confirmation() {
     { totalOriginal: 0, totalDiscount: 0, totalFinal: 0 }
   );
 
-  // ✅ Clear cart and go home
+  // Clear cart and go home
   const handleClearCart = () => {
     setCartItems([]);
     navigate("/");
@@ -45,26 +45,26 @@ function Confirmation() {
     navigate("/");
   };
 
-  // ✅ PDF Invoice with BRANDING + WATERMARK
+  // PDF Invoice with BRANDING + WATERMARK
   const handleDownloadInvoice = () => {
     const doc = new jsPDF("p", "mm", "a4");
 
-    // ✅ Light Watermark
+    // Light Watermark
     doc.setTextColor(200, 200, 200);
     doc.setFontSize(50);
     doc.text("FS WARDROBE", 35, 150, { angle: 45, opacity: 0.1 });
 
-    // ✅ Brand Header
-    doc.setFillColor(41, 128, 185); // 🔵 Blue Header
+    // Brand Header
+    doc.setFillColor(41, 128, 185); // Blue Header
     doc.rect(0, 0, 210, 40, "F");
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(24);
     doc.text("FS WARDROBE - INVOICE", 105, 25, { align: "center" });
 
-    // ✅ Logo on Top
+    // Logo on Top
     doc.addImage("/fswardrobe-logo.jpg", "JPEG", 15, 8, 30, 30);
 
-    // ✅ Customer Details Box
+    // Customer Details Box
     doc.setFillColor(245, 245, 245);
     doc.roundedRect(14, 50, 182, 30, 3, 3, "F");
     doc.setTextColor(0, 0, 0);
@@ -74,7 +74,7 @@ function Confirmation() {
     doc.text(`Customer: ${name}`, 16, 72);
     doc.text(`Address: ${address}`, 16, 79, { maxWidth: 180 });
 
-    // ✅ Product Table
+    // Product Table
     const tableRows = cartItems.map((item) => {
       const qty = item.quantity || 1;
       const original = Number(item.originalPrice) || Number(item.price);
@@ -82,6 +82,7 @@ function Confirmation() {
 
       return [
         item.name || item.title,
+        item.selectedSize || "N/A",
         `₹${original}`,
         qty,
         original > discounted ? `₹${discounted} (Disc)` : `₹${discounted}`,
@@ -91,14 +92,14 @@ function Confirmation() {
 
     autoTable(doc, {
       startY: 90,
-      head: [["Product", "Original", "Qty", "Price", "Total"]],
+      head: [["Product", "Size", "Original", "Qty", "Price", "Total"]],
       body: tableRows,
       theme: "grid",
       headStyles: { fillColor: [41, 128, 185], textColor: [255, 255, 255] },
       styles: { fontSize: 11, cellPadding: 3 },
     });
 
-    // ✅ Totals Section
+    // Totals Section
     let yPos = doc.lastAutoTable.finalY + 10;
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
@@ -116,7 +117,7 @@ function Confirmation() {
       doc.text(`Total: ₹${totalFinal.toFixed(2)}`, 14, yPos);
     }
 
-    // ✅ Footer with Contact
+    // Footer with Contact
     doc.setFontSize(10);
     doc.setTextColor(100);
     doc.text(
@@ -137,7 +138,7 @@ function Confirmation() {
 
   return (
     <div className="min-h-screen bg-green-50 flex flex-col items-center p-4">
-      {/* ✅ Success Header */}
+      {/* Success Header */}
       <div className="w-full max-w-3xl text-center mb-6 fade-in">
         <div className="success-animation text-6xl text-green-500 mb-4">✔️</div>
         <h1 className="text-3xl font-bold text-gray-800 mb-2">
@@ -149,7 +150,7 @@ function Confirmation() {
       </div>
 
       <div className="w-full max-w-3xl space-y-6">
-        {/* ✅ Customer Details */}
+        {/* Customer Details */}
         <motion.div
           className="bg-white p-6 rounded-lg shadow-md"
           initial={{ opacity: 0, x: -20 }}
@@ -163,7 +164,7 @@ function Confirmation() {
           <p><strong>Address:</strong> {address}</p>
         </motion.div>
 
-        {/* ✅ Order Info */}
+        {/* Order Info */}
         <motion.div
           className="bg-white p-6 rounded-lg shadow-md"
           initial={{ opacity: 0, x: 20 }}
@@ -177,7 +178,7 @@ function Confirmation() {
           <p><strong>Order Date:</strong> {orderDate}</p>
         </motion.div>
 
-        {/* ✅ Order Summary */}
+        {/* Order Summary */}
         <motion.div
           className="bg-white p-6 rounded-lg shadow-md"
           initial={{ opacity: 0, y: 20 }}
@@ -218,6 +219,7 @@ function Confirmation() {
                     </p>
                   )}
                   <p className="text-sm mt-2">Quantity: {qty}</p>
+                  <p className="text-sm mt-2">Size: {item.selectedSize || "N/A"}</p>
 
                   {original > discounted && (
                     <p className="text-sm text-gray-500 line-through">
@@ -236,7 +238,7 @@ function Confirmation() {
             );
           })}
 
-          {/* ✅ Animated Totals */}
+          {/* Animated Totals */}
           <motion.div
             className="text-right mt-6 space-y-2"
             initial={{ opacity: 0 }}
@@ -266,7 +268,7 @@ function Confirmation() {
           </motion.div>
         </motion.div>
 
-        {/* ✅ Buttons */}
+        {/* Buttons */}
         <div className="flex justify-center gap-4 pb-8 flex-wrap">
           <button
             onClick={handleDownloadInvoice}

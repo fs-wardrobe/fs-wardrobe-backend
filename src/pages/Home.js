@@ -12,7 +12,7 @@ function Home() {
     heroImage:
       "https://img.freepik.com/free-photo/men39s-clothes-hanger-generative-ai_169016-29035.jpg",
     heroTitle: "Discover Your Style with FS Wardrobe",
-    heroSubtitle: "Premium Men's Shirts | Trusted by 10,000+ Customers",
+    heroSubtitle: "Premium Men's Outfits | Trusted by 10,000+ Customers",
     featuredProducts: [
       {
         name: "Classic Blue Shirt",

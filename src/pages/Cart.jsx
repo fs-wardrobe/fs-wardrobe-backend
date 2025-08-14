@@ -8,12 +8,10 @@ function Cart() {
     useContext(CartContext);
   const navigate = useNavigate();
 
-  // ✅ Calculate totals
+  // Calculate totals
   const { totalOriginal, totalDiscount, totalFinal } = cartItems.reduce(
     (acc, item) => {
       const qty = item.quantity || 1;
-
-      // ✅ Ensure prices are numbers
       const original = Number(item.originalPrice) || Number(item.price) || 0;
       const discounted = Number(item.price) || 0;
 
@@ -34,7 +32,6 @@ function Cart() {
 
       <AnimatePresence>
         {cartItems.length === 0 ? (
-          // ✅ Empty Cart Section
           <motion.div
             key="empty"
             initial={{ opacity: 0, y: 20 }}
@@ -66,7 +63,6 @@ function Cart() {
             </motion.button>
           </motion.div>
         ) : (
-          // ✅ Cart Items Section
           <motion.div
             key="cart"
             initial={{ opacity: 0 }}
@@ -81,7 +77,7 @@ function Cart() {
 
               return (
                 <motion.div
-                  key={item._id || index}
+                  key={`${item._id}-${item.selectedSize}-${index}`}
                   whileHover={{ scale: 1.02 }}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -89,26 +85,23 @@ function Cart() {
                   className="flex items-center justify-between bg-white shadow-xl rounded-2xl p-5 border hover:shadow-2xl"
                 >
                   <div className="flex items-center gap-5 w-full">
-                    {/* ✅ Product Image */}
                     <img
                       src={item.image || (item.images && item.images[0])}
                       alt={item.name || item.title}
                       className="w-24 h-24 object-cover rounded-xl shadow-sm border"
                     />
-
-                    {/* ✅ Product Info */}
                     <div className="flex-1">
                       <h4 className="text-xl font-semibold text-gray-800">
                         {item.name || item.title}
                       </h4>
-
                       {item.description && (
                         <p className="text-gray-600 text-sm mt-1 line-clamp-2">
                           {item.description}
                         </p>
                       )}
-
-                      {/* ✅ Price with Original Price & Discount */}
+                      <p className="text-sm text-gray-600 mt-1">
+                        Size: {item.selectedSize || "N/A"}
+                      </p>
                       <div className="mt-2">
                         {item.originalPrice && item.originalPrice > item.price ? (
                           <div className="flex items-center gap-2">
@@ -132,30 +125,26 @@ function Cart() {
                         )}
                       </div>
 
-                      {/* ✅ Quantity Controls */}
+                      {/* Quantity Controls */}
                       <div className="flex items-center gap-3 mt-3">
                         <button
-                          onClick={() => decreaseQuantity(item._id)}
+                          onClick={() => decreaseQuantity(item._id, item.selectedSize)}
                           className="px-3 py-1 bg-gray-200 rounded-full hover:bg-gray-300"
                         >
                           –
                         </button>
-                        <span className="text-lg font-medium">
-                          {qty}
-                        </span>
+                        <span className="text-lg font-medium">{qty}</span>
                         <button
-                          onClick={() => increaseQuantity(item._id)}
+                          onClick={() => increaseQuantity(item._id, item.selectedSize)}
                           className="px-3 py-1 bg-gray-200 rounded-full hover:bg-gray-300"
                         >
                           +
                         </button>
                       </div>
                     </div>
-
-                    {/* ❌ Remove Button */}
                     <motion.button
                       whileHover={{ scale: 1.1 }}
-                      onClick={() => removeFromCart(item._id)}
+                      onClick={() => removeFromCart(item._id, item.selectedSize)}
                       className="text-red-600 font-medium hover:underline"
                     >
                       Remove
@@ -165,7 +154,6 @@ function Cart() {
               );
             })}
 
-            {/* ✅ Total Summary */}
             <div className="flex flex-col items-end border-t pt-6 mt-4 space-y-2 text-right">
               {totalDiscount > 0 && (
                 <p className="text-gray-600 text-lg">
@@ -175,13 +163,11 @@ function Cart() {
                   </span>
                 </p>
               )}
-
               {totalDiscount > 0 && (
                 <p className="text-green-600 text-lg font-semibold">
                   🎉 You Saved: ₹{totalDiscount.toFixed(2)}
                 </p>
               )}
-
               <p className="text-2xl font-bold text-gray-900">
                 Final Total:{" "}
                 <span className="text-[#c19a6b]">
@@ -190,7 +176,6 @@ function Cart() {
               </p>
             </div>
 
-            {/* ✅ Buttons */}
             <div className="flex justify-between flex-wrap gap-4">
               <motion.button
                 whileHover={{ scale: 1.05 }}

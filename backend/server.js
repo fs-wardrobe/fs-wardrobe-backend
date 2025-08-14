@@ -65,6 +65,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/coupons", couponRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api", adminRoutes);
 
 // ✅ Rate Limiter for Checkout route
 const orderLimiter = rateLimit({

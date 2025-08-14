@@ -1,10 +1,10 @@
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useState, useContext, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { CartContext } from "../context/CartContext";
 import { AuthContext } from "../context/AuthContext";
 
-const API_BASE = "http://localhost:5000"; // change if your backend base url is different
+const API_BASE = "http://localhost:5000";
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -19,14 +19,19 @@ const ProductDetail = () => {
   const [newReview, setNewReview] = useState("");
   const [rating, setRating] = useState(5);
 
-  // Coupon states
   const [couponCode, setCouponCode] = useState("");
   const [discount, setDiscount] = useState(0);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [isApplying, setIsApplying] = useState(false);
   const [couponMessage, setCouponMessage] = useState(null);
 
-  // load product
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const touchStartX = useRef(0);
+
+  const [selectedSize, setSelectedSize] = useState(null);
+  const sizes = ["S", "M", "L", "XL"];
+
+  // Load product
   useEffect(() => {
     const fetchProduct = async () => {
       try {
@@ -34,9 +39,17 @@ const ProductDetail = () => {
         if (!res.ok) throw new Error("Product fetch failed");
         const data = await res.json();
         setProduct(data);
-        // set main image safely
-        const thumbs = data.images?.length ? data.images : data.image ? [data.image] : [];
-        if (thumbs.length > 0) setMainImage(thumbs[0]);
+
+        const thumbs = data.images?.length
+          ? data.images
+          : data.image
+          ? [data.image]
+          : [];
+
+        if (thumbs.length > 0) {
+          setMainImage(thumbs[0]);
+          setCurrentIndex(0);
+        }
       } catch (err) {
         console.error("❌ Error fetching product:", err);
       }
@@ -44,7 +57,21 @@ const ProductDetail = () => {
     fetchProduct();
   }, [id]);
 
-  // load reviews (with fallback to localStorage)
+  // Update main image when index changes
+  useEffect(() => {
+    if (product) {
+      const thumbs = product.images?.length
+        ? product.images
+        : product.image
+        ? [product.image]
+        : [];
+      if (thumbs.length > 0) {
+        setMainImage(thumbs[currentIndex]);
+      }
+    }
+  }, [currentIndex, product]);
+
+  // Load reviews with better error handling
   useEffect(() => {
     const fetchReviews = async () => {
       try {
@@ -53,10 +80,12 @@ const ProductDetail = () => {
           const data = await res.json();
           setReviews(Array.isArray(data) ? data : []);
         } else {
-          throw new Error("Backend reviews route not ready");
+          console.warn(`⚠️ Reviews endpoint returned ${res.status}. Falling back to localStorage.`);
+          const localReviews = JSON.parse(localStorage.getItem("productReviews") || "{}");
+          setReviews(localReviews[id] || []);
         }
       } catch (err) {
-        // fallback: localStorage
+        console.error("❌ Error fetching reviews:", err);
         const localReviews = JSON.parse(localStorage.getItem("productReviews") || "{}");
         setReviews(localReviews[id] || []);
       }
@@ -64,7 +93,7 @@ const ProductDetail = () => {
     fetchReviews();
   }, [id]);
 
-  // load any applied coupon for this product id from localStorage
+  // Load applied coupon from storage
   useEffect(() => {
     const saved = JSON.parse(localStorage.getItem("appliedCoupon_products") || "{}");
     if (saved[id]) {
@@ -81,11 +110,19 @@ const ProductDetail = () => {
       navigate("/login");
       return;
     }
+    if (!selectedSize) {
+      alert("⚠️ Please select a size.");
+      return;
+    }
     const basePrice = Number(product.price) || 0;
     const finalPrice = +(basePrice * (1 - discount / 100)).toFixed(2);
-    const productWithDiscount = { ...product, price: finalPrice };
-    for (let i = 0; i < quantity; i++) addToCart(productWithDiscount);
-    alert(`${quantity} × ${product.title} added to cart!`);
+    const productWithDiscount = { ...product, price: finalPrice, selectedSize, quantity };
+    
+    console.log("Adding to cart:", productWithDiscount);
+    
+    addToCart(productWithDiscount);
+    alert(`${quantity} × ${product.title} (Size: ${selectedSize}) added to cart!`);
+    navigate("/cart");
   };
 
   const handleSubmitReview = async () => {
@@ -100,7 +137,6 @@ const ProductDetail = () => {
     }
 
     const avatarFromProfile = localStorage.getItem(`avatar_${user.email}`);
-
     const reviewData = {
       user: user.firstName || user.name || "Anonymous",
       userEmail: user.email,
@@ -117,15 +153,14 @@ const ProductDetail = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(reviewData),
       });
-
       if (res.ok) {
         const saved = await res.json();
         setReviews((prev) => [...prev, saved]);
       } else {
-        throw new Error("Backend not ready");
+        throw new Error(`Reviews POST endpoint returned ${res.status}`);
       }
     } catch (err) {
-      // fallback: localStorage
+      console.error("❌ Error submitting review:", err);
       const localReviews = JSON.parse(localStorage.getItem("productReviews") || "{}");
       if (!localReviews[id]) localReviews[id] = [];
       localReviews[id].push(reviewData);
@@ -137,7 +172,6 @@ const ProductDetail = () => {
     setRating(5);
   };
 
-  // NEW: apply coupon by calling backend validate endpoint
   const applyCoupon = async () => {
     const code = (couponCode || "").trim().toUpperCase();
     if (!code) {
@@ -157,20 +191,16 @@ const ProductDetail = () => {
       const data = await res.json();
 
       if (!res.ok) {
-        // show server message if present
-        const msg = data?.message || "Invalid coupon code.";
-        setCouponMessage(msg);
+        setCouponMessage(data?.message || "Invalid coupon code.");
         setIsApplying(false);
         return;
       }
 
-      // success
       const appliedDiscount = Number(data.discount) || 0;
       setDiscount(appliedDiscount);
       setAppliedCoupon(code);
       setCouponMessage(`Coupon ${code} applied! ${appliedDiscount}% off.`);
 
-      // persist per-product applied coupon
       const saved = JSON.parse(localStorage.getItem("appliedCoupon_products") || "{}");
       saved[id] = { code, discount: appliedDiscount, appliedAt: new Date().toISOString() };
       localStorage.setItem("appliedCoupon_products", JSON.stringify(saved));
@@ -192,6 +222,22 @@ const ProductDetail = () => {
     setCouponCode("");
   };
 
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e) => {
+    const touchEndX = e.changedTouches[0].clientX;
+    const delta = touchEndX - touchStartX.current;
+    const threshold = 50;
+
+    if (delta > threshold && currentIndex > 0) {
+      setCurrentIndex((prev) => prev - 1);
+    } else if (delta < -threshold && currentIndex < thumbs.length - 1) {
+      setCurrentIndex((prev) => prev + 1);
+    }
+  };
+
   if (!product) {
     return <div className="text-center mt-10 text-lg text-gray-600">Loading product details...</div>;
   }
@@ -205,13 +251,12 @@ const ProductDetail = () => {
     ? Math.round(((originalPrice - basePrice) / originalPrice) * 100)
     : 0;
 
-  // thumbnails safe array
   const thumbs = product.images?.length ? product.images : product.image ? [product.image] : [];
 
   return (
-    <div className="p-6 flex flex-col md:flex-row gap-10 bg-gray-50 min-h-screen">
+    <div className="p-6 flex flex-col gap-10 bg-gray-50 min-h-screen">
       {/* Thumbnails */}
-      <div className="flex md:flex-col gap-3">
+      <div className="flex gap-3 overflow-x-auto">
         {thumbs.map((img, i) => (
           <motion.img
             key={i}
@@ -219,19 +264,62 @@ const ProductDetail = () => {
             transition={{ duration: 0.2 }}
             src={img}
             alt={`thumb-${i}`}
-            className={`w-20 h-20 object-cover cursor-pointer rounded border ${mainImage === img ? "border-[#c19a6b] border-2" : "border-gray-300"}`}
-            onClick={() => setMainImage(img)}
+            className={`w-20 h-20 object-cover cursor-pointer rounded border ${currentIndex === i ? "border-[#c19a6b] border-2" : "border-gray-300"} shrink-0`}
+            onClick={() => setCurrentIndex(i)}
           />
         ))}
       </div>
 
       {/* Main Image */}
-      <motion.div className="flex-1" whileHover={{ scale: 1.02 }} transition={{ duration: 0.2 }}>
-        <img src={mainImage || thumbs[0]} alt={product.title} className="w-full h-[420px] object-contain rounded-lg shadow-lg" />
+      <motion.div 
+        className="relative flex-1" 
+        whileHover={{ scale: 1.02 }} 
+        transition={{ duration: 0.2 }}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        <motion.img 
+          src={mainImage || thumbs[0]} 
+          alt={product.title} 
+          className="w-full h-[420px] object-contain rounded-lg shadow-lg"
+          key={mainImage}
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -20 }}
+          transition={{ duration: 0.3 }}
+        />
+        {thumbs.length > 1 && (
+          <>
+            <motion.button 
+              onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))} 
+              className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-[#c19a6b] text-white p-3 rounded-full shadow-md hover:bg-[#a67c52] focus:outline-none"
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.95 }}
+              transition={{ type: "spring", stiffness: 300 }}
+              disabled={currentIndex === 0}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </motion.button>
+            <motion.button 
+              onClick={() => setCurrentIndex((prev) => Math.min(thumbs.length - 1, prev + 1))} 
+              className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-[#c19a6b] text-white p-3 rounded-full shadow-md hover:bg-[#a67c52] focus:outline-none"
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.95 }}
+              transition={{ type: "spring", stiffness: 300 }}
+              disabled={currentIndex === thumbs.length - 1}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </motion.button>
+          </>
+        )}
       </motion.div>
 
       {/* Product Details */}
-      <div className="md:w-1/3 bg-white p-6 rounded-lg shadow-md">
+      <div className="bg-white p-6 rounded-lg shadow-md">
         <h1 className="text-3xl font-bold mb-2">{product.title}</h1>
 
         <div className="mb-3">
@@ -251,6 +339,29 @@ const ProductDetail = () => {
         </div>
 
         <p className="text-gray-600 mb-5 leading-relaxed">{product.description}</p>
+
+        {/* Size Selection */}
+        <div className="mb-5">
+          <label className="block text-gray-700 mb-2 font-semibold">Select Size</label>
+          <div className="flex gap-3">
+            {sizes.map((size) => (
+              <motion.button
+                key={size}
+                onClick={() => setSelectedSize(size)}
+                className={`px-4 py-2 rounded-lg border font-medium ${
+                  selectedSize === size
+                    ? "bg-[#c19a6b] text-white border-[#c19a6b]"
+                    : "text-gray-700 border-gray-300 hover:border-[#c19a6b] hover:text-[#c19a6b]"
+                }`}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                transition={{ type: "spring", stiffness: 300 }}
+              >
+                {size}
+              </motion.button>
+            ))}
+          </div>
+        </div>
 
         {/* Coupon Section */}
         <motion.div

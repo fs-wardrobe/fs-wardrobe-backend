@@ -1,3 +1,4 @@
+// backend/models/Order.js
 import mongoose from "mongoose";
 
 const orderSchema = new mongoose.Schema(
@@ -5,28 +6,32 @@ const orderSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      required: true
     },
     products: [
       {
-        product: {
-          type: mongoose.Schema.Types.ObjectId,
-          ref: "Product",
-        },
-        quantity: {
-          type: Number,
-          required: true,
-          default: 1,
-        },
-      },
+        product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
+        quantity: { type: Number, default: 1 },
+        selectedSize: { type: String, enum: ["S", "M", "L", "XL"], required: true }
+      }
     ],
     totalAmount: { type: Number, required: true },
-    contactNumber: { type: String, required: true },
     address: { type: String, required: true },
-    paymentMethod: { type: String, default: "COD" },
-    status: { type: String, default: "Pending" },
+    contactNumber: { type: String, required: true },
+    paymentMethod: {
+      type: String,
+      enum: ["COD", "Card", "UPI"],
+      default: "COD"
+    },
+    status: {
+      type: String,
+      enum: ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"],
+      default: "Pending"
+    }
   },
   { timestamps: true }
 );
 
-export default mongoose.model("Order", orderSchema);
+const Order = mongoose.model("Order", orderSchema);
+
+export default Order;

@@ -6,7 +6,9 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "build": "cd .. && npm install && npm run build"
+
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

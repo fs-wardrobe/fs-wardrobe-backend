@@ -1,3 +1,4 @@
+// frontend/src/pages/Checkout.jsx
 import React, { useContext, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { CartContext } from "../context/CartContext";
@@ -6,15 +7,22 @@ import PaymentSection from "../components/PaymentSection";
 import { AuthContext } from "../context/AuthContext";
 
 const DUMMY_SUGGESTIONS = [
-  "Shivaji Nagar", "Shivaji Park", "Shivneri Colony", "Mumbai Central",
-  "Mumbai CST", "Govandi", "Goregaon West", "Goregaon East", "Kurla West",
-  "Kurla East", "Bandra", "Koliwada", "Malad", "Mulund", "Andheri",
-  "Delhi", "New Delhi", "Bengaluru", "Hyderabad", "Chennai", "Kolkata",
-  "Pune", "Nagpur", "Lucknow", "Ahmedabad", "Jaipur", "Surat", "Noida",
-  "Thane", "Dombivli", "Navi Mumbai", "Bhopal", "Indore", "Varanasi"
+  "Shivaji Nagar","Shivaji Park","Shivneri Colony","Mumbai Central",
+  "Mumbai CST","Govandi","Goregaon West","Goregaon East","Kurla West",
+  "Kurla East","Bandra","Koliwada","Malad","Mulund","Andheri",
+  "Delhi","New Delhi","Bengaluru","Hyderabad","Chennai","Kolkata",
+  "Pune","Nagpur","Lucknow","Ahmedabad","Jaipur","Surat","Noida",
+  "Thane","Dombivli","Navi Mumbai","Bhopal","Indore","Varanasi"
 ];
 
 const strictUpiRegex = /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,}@(oksbi|okhdfcbank|okaxis|okicici|paytm|ybl|apl|ibl|kotak|upi)$/;
+
+const mapMethodForApi = (method) => {
+  const m = (method || "").toLowerCase();
+  if (m === "card") return "Card";
+  if (m === "upi") return "UPI";
+  return "COD"; // default or "cod"
+};
 
 function Checkout() {
   const { cartItems, setCartItems } = useContext(CartContext);
@@ -35,7 +43,14 @@ function Checkout() {
 
   const [isFormValid, setIsFormValid] = useState(false);
 
-  // ✅ Calculate totals
+  useEffect(() => {
+    console.log("Cart Items in Checkout:", cartItems);
+    const missingSize = cartItems.some(item => !item.selectedSize || item.selectedSize === "N/A");
+    if (missingSize) {
+      console.warn("⚠️ Some cart items are missing selectedSize or have 'N/A'");
+    }
+  }, [cartItems]);
+
   const { totalOriginal, totalDiscount, totalFinal } = cartItems.reduce(
     (acc, item) => {
       const qty = item.quantity || 1;
@@ -51,7 +66,6 @@ function Checkout() {
     { totalOriginal: 0, totalDiscount: 0, totalFinal: 0 }
   );
 
-  // ✅ Autofill address using location
   const handleAutofill = async () => {
     setMapLoading(true);
     if (!navigator.geolocation) {
@@ -61,9 +75,7 @@ function Checkout() {
     navigator.geolocation.getCurrentPosition(async (pos) => {
       const { latitude, longitude } = pos.coords;
       try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
-        );
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`);
         const data = await res.json();
         setAddress(data.display_name || "Address not found");
       } catch (err) {
@@ -74,10 +86,8 @@ function Checkout() {
     });
   };
 
-  // ✅ Payment method change reset
   const handlePaymentMethodChange = (method) => {
     setPaymentMethod(method);
-
     if (method === "card") {
       setUpiId("");
     } else if (method === "upi") {
@@ -88,7 +98,6 @@ function Checkout() {
     }
   };
 
-  // ✅ Validate form dynamically
   useEffect(() => {
     const basicValid =
       /^[A-Za-z\s]+$/.test(name) &&
@@ -97,7 +106,6 @@ function Checkout() {
       /^\d{6}$/.test(pinCode);
 
     let paymentValid = false;
-
     if (paymentMethod === "card") {
       paymentValid =
         /^\d{16}$/.test(cardDetails.cardNumber) &&
@@ -112,10 +120,15 @@ function Checkout() {
     setIsFormValid(basicValid && paymentValid && !!paymentMethod);
   }, [name, phone, address, pinCode, paymentMethod, cardDetails, upiId]);
 
-  // ✅ Handle order submission
   const handleSubmit = async () => {
     if (!isFormValid) {
       alert("⚠️ Please fill all required fields for the selected payment method.");
+      return;
+    }
+
+    const missingSize = cartItems.some(item => !item.selectedSize || item.selectedSize === "N/A");
+    if (missingSize) {
+      alert("⚠️ Please select a size for all products in the cart.");
       return;
     }
 
@@ -137,7 +150,18 @@ function Checkout() {
       const orderProducts = cartItems.map(item => ({
         product: item._id,
         quantity: item.quantity || 1,
+        selectedSize: item.selectedSize,
       }));
+
+      const paymentMethodForApi = mapMethodForApi(paymentMethod);
+
+      console.log("Order data being sent:", {
+        products: orderProducts,
+        totalAmount: totalFinal,
+        address,
+        contactNumber: phone,
+        paymentMethod: paymentMethodForApi,
+      });
 
       const response = await fetch("http://localhost:5000/api/orders/create", {
         method: "POST",
@@ -150,7 +174,7 @@ function Checkout() {
           totalAmount: totalFinal,
           address,
           contactNumber: phone,
-          paymentMethod: paymentMethod || "COD",
+          paymentMethod: paymentMethodForApi,
         }),
       });
 
@@ -162,32 +186,28 @@ function Checkout() {
         return;
       }
 
-      // ✅ Save order history in localStorage for user
       if (user && user.email) {
         const allOrders = JSON.parse(localStorage.getItem("fswardrobeOrders")) || {};
         if (!allOrders[user.email]) {
           allOrders[user.email] = [];
         }
-
         cartItems.forEach((item) => {
           allOrders[user.email].push({
             id: `ORD${Date.now()}-${Math.floor(Math.random() * 1000)}`,
             item: item.name || item.title,
+            size: item.selectedSize,
             date: new Date().toLocaleDateString(),
             status: "Shipped",
           });
         });
-
         localStorage.setItem("fswardrobeOrders", JSON.stringify(allOrders));
       }
 
-      setTimeout(() => {
-        setLoading(false);
-        setCartItems([]);
-        navigate("/confirmation", {
-          state: { cartItems, name, phone, address, pinCode, totalFinal, paymentMethod },
-        });
-      }, 1500);
+      setLoading(false);
+      setCartItems([]);
+      navigate("/confirmation", {
+        state: { cartItems, name, phone, address, pinCode, totalFinal, paymentMethod: paymentMethodForApi },
+      });
     } catch (err) {
       console.error("❌ Order Error:", err);
       alert("Order failed, try again!");
@@ -195,7 +215,6 @@ function Checkout() {
     }
   };
 
-  // ✅ Suggestions dropdown for address typing
   const handleAddressTyping = (value) => {
     setAddress(value);
     if (value.length >= 2) {
@@ -224,7 +243,7 @@ function Checkout() {
         initial={{ opacity: 0.9, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
       >
-        {/* ✅ Cart Items */}
+        {/* Cart Items */}
         <motion.div
           initial={{ x: -30, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
@@ -242,7 +261,7 @@ function Checkout() {
 
             return (
               <motion.div
-                key={i}
+                key={`${item._id}-${item.selectedSize}-${i}`}
                 className="flex justify-between items-center py-3 border-b"
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -254,6 +273,7 @@ function Checkout() {
                     <p className="text-sm text-gray-500">{item.description}</p>
                   )}
                   <p className="text-xs text-gray-500">Qty: {qty}</p>
+                  <p className="text-xs text-gray-500">Size: {item.selectedSize || "N/A"}</p>
                 </div>
 
                 <div className="text-right">
@@ -276,7 +296,7 @@ function Checkout() {
             );
           })}
 
-          {/* ✅ Summary */}
+          {/* Summary */}
           <motion.div
             className="text-right mt-6 space-y-2"
             initial={{ opacity: 0 }}
@@ -306,7 +326,7 @@ function Checkout() {
           </motion.div>
         </motion.div>
 
-        {/* ✅ Form */}
+        {/* Form */}
         <form
           onSubmit={(e) => e.preventDefault()}
           className="space-y-6"

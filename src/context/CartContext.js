@@ -1,4 +1,3 @@
-// src/context/CartContext.js
 import React, { createContext, useState } from "react";
 
 export const CartContext = createContext();
@@ -6,14 +5,17 @@ export const CartContext = createContext();
 export const CartProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
 
-  // ✅ Add product to cart
+  // ✅ Add product to cart with size consideration
   const addToCart = (product) => {
     setCartItems((prevItems) => {
-      const existing = prevItems.find((item) => item._id === product._id);
+      // Check if product with same _id AND selectedSize exists
+      const existing = prevItems.find(
+        (item) => item._id === product._id && item.selectedSize === product.selectedSize
+      );
       if (existing) {
         return prevItems.map((item) =>
-          item._id === product._id
-            ? { ...item, quantity: item.quantity + 1 }
+          item._id === product._id && item.selectedSize === product.selectedSize
+            ? { ...item, quantity: (item.quantity || 1) + 1 }
             : item
         );
       } else {
@@ -22,27 +24,31 @@ export const CartProvider = ({ children }) => {
     });
   };
 
-  // ✅ Remove product by ID
-  const removeFromCart = (id) => {
-    setCartItems((prevItems) => prevItems.filter((item) => item._id !== id));
+  // ✅ Remove product by ID and size
+  const removeFromCart = (id, selectedSize) => {
+    setCartItems((prevItems) =>
+      prevItems.filter(
+        (item) => !(item._id === id && item.selectedSize === selectedSize)
+      )
+    );
   };
 
-  // ✅ Increase quantity
-  const increaseQuantity = (productId) => {
+  // ✅ Increase quantity by ID and size
+  const increaseQuantity = (productId, selectedSize) => {
     setCartItems((prevItems) =>
       prevItems.map((item) =>
-        item._id === productId
+        item._id === productId && item.selectedSize === selectedSize
           ? { ...item, quantity: (item.quantity || 1) + 1 }
           : item
       )
     );
   };
 
-  // ✅ Decrease quantity (min 1)
-  const decreaseQuantity = (productId) => {
+  // ✅ Decrease quantity by ID and size (min 1)
+  const decreaseQuantity = (productId, selectedSize) => {
     setCartItems((prevItems) =>
       prevItems.map((item) =>
-        item._id === productId
+        item._id === productId && item.selectedSize === selectedSize
           ? { ...item, quantity: item.quantity > 1 ? item.quantity - 1 : 1 }
           : item
       )
@@ -61,7 +67,7 @@ export const CartProvider = ({ children }) => {
         increaseQuantity,
         decreaseQuantity,
         clearCart,
-        setCartItems   // ✅ 🔥 AB YEH ADD KAR DIYA
+        setCartItems,
       }}
     >
       {children}
