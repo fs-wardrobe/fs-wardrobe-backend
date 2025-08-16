@@ -127,8 +127,8 @@ function Products() {
 
   return (
     <div className="py-10 px-4 text-center min-h-screen bg-gray-50 text-black transition-all duration-300">
-      <h1 className="text-3xl font-bold mb-2">Our Shirts Collection</h1>
-      <p className="mb-8">All latest men shirts</p>
+      <h1 className="text-3xl font-bold mb-2">Our Clothes Collection</h1>
+      <p className="mb-8">All latest men outfits</p>
 
       {toastMessage && (
         <div className="fixed top-5 left-1/2 transform -translate-x-1/2 bg-black text-white px-6 py-3 rounded-lg shadow-lg z-50 text-sm font-medium animate-fade-in-out">
