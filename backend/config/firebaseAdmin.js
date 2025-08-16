@@ -1,13 +1,17 @@
-// backend/config/firebaseAdmin.js
-const admin = require("firebase-admin");
-const path = require("path");
+import admin from "firebase-admin";
+import path from "path";
+import { fileURLToPath } from "url";
 
-// ✅ Securely import serviceAccountKey
-const serviceAccount = require(path.resolve(__dirname, "./serviceAccountKey.json"));
+// Yeh line sirf tab lagegi jab tum ES Module (import) use kar rahe ho
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-// ✅ Initialize Firebase Admin SDK
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
-});
+const serviceAccount = path.resolve(__dirname, "serviceAccountKey.json");
 
-module.exports = admin;
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount),
+  });
+}
+
+export default admin;
