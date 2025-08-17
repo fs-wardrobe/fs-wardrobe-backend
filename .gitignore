@@ -17,4 +17,4 @@ yarn-error.log*
 
 /backend/node_modules
 /backend/.env
-/backend/config/serviceAccountKey.json
+backend/config/serviceAccountKey.json
